@@ -1,0 +1,51 @@
+
+------------------------------------------
+Backend
+------------------------------------------
+
+
+
+
+server/
+├── config/
+│   └── db.js                # Connection to MongoDB
+├── controllers/
+│   ├── leadController.js    # Logic for adding/moving leads
+│   └── activityController.js # Logic for logs (calls/emails)
+├── models/
+│   ├── Lead.js              # Database Schema for Leads
+│   ├── Activity.js          # Database Schema for History/Logs
+│   └── User.js              # Database Schema for your Sales Staff
+├── routes/
+│   ├── leadRoutes.js        # API endpoints (GET /leads, POST /leads)
+│   └── activityRoutes.js    # API endpoints for activities
+├── .env                     # Secrets (DB Password, Port)
+├── server.js                # Main entry point (starts the app)
+└── package.json             # Dependencies list
+
+
+
+
+
+------------------------------------------
+FRONTEND
+------------------------------------------
+
+client/
+├── public/
+├── src/
+│   ├── assets/              # Images (Auriva Logo, Icons)
+│   ├── components/
+│   │   ├── Navbar.jsx       # Top navigation bar
+│   │   ├── LeadCard.jsx     # Small card showing client summary
+│   │   └── ActivityLog.jsx  # The history list component
+│   ├── pages/
+│   │   ├── Login.jsx        # Login screen for sales staff
+│   │   ├── Dashboard.jsx    # Main screen (The "Work Queue")
+│   │   ├── LeadDetails.jsx  # Full view of one client
+│   │   └── AddLead.jsx      # Simple form to add new inquiry
+│   ├── services/
+│   │   └── api.js           # Central place for Axios calls
+│   ├── App.js               # Main routing (Switch/Routes)
+│   └── index.js             # React Entry point
+└── package.json

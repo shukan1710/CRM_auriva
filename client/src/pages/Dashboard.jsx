@@ -9,13 +9,14 @@ const Dashboard = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  const STATUS_COLORS = {
-    'New': 'bg-blue-50 text-blue-700 border-blue-100',
-    'Contacted': 'bg-purple-50 text-purple-700 border-purple-100',
-    'Proposal Sent': 'bg-indigo-50 text-indigo-700 border-indigo-100',
-    'Negotiation': 'bg-yellow-50 text-yellow-700 border-yellow-100',
-    'Closed Won': 'bg-green-100 text-green-800 border-green-200',
-    'Closed Lost': 'bg-gray-100 text-gray-500 border-gray-200'
+  // --- Professional Color Palette (Subtle & Clean) ---
+  const STATUS_STYLES = {
+    'New': 'bg-blue-50 text-blue-700 border border-blue-100',
+    'Contacted': 'bg-purple-50 text-purple-700 border border-purple-100',
+    'Proposal Sent': 'bg-indigo-50 text-indigo-700 border border-indigo-100',
+    'Negotiation': 'bg-amber-50 text-amber-700 border border-amber-100',
+    'Closed Won': 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+    'Closed Lost': 'bg-gray-50 text-gray-500 border border-gray-200'
   };
 
   useEffect(() => { loadLeads(); }, []);
@@ -27,22 +28,18 @@ const Dashboard = () => {
       setLeads(allLeads);
       setFilteredLeads(allLeads);
       setLoading(false);
-    } catch (error) { 
-      console.error(error);
-      setLoading(false); 
-    }
+    } catch (error) { setLoading(false); }
   };
 
   useEffect(() => {
     let result = leads;
-    if (statusFilter !== 'All') {
-      result = result.filter(lead => lead.status === statusFilter);
-    }
+    if (statusFilter !== 'All') result = result.filter(lead => lead.status === statusFilter);
     if (searchTerm) {
       const lowerTerm = searchTerm.toLowerCase();
       result = result.filter(lead => 
         (lead.name || '').toLowerCase().includes(lowerTerm) || 
-        (lead.phone || '').includes(lowerTerm)
+        (lead.phone || '').includes(lowerTerm) ||
+        (lead.company || '').toLowerCase().includes(lowerTerm)
       );
     }
     setFilteredLeads(result);
@@ -50,63 +47,71 @@ const Dashboard = () => {
 
   const formatNextCall = (dateString) => {
     if (!dateString) return null;
-    try {
-      return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    } catch (e) { return null; }
+    return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-indigo-600">Loading Pipeline...</div>;
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="animate-pulse flex flex-col items-center">
+        <div className="h-10 w-10 bg-indigo-600 rounded-full mb-4"></div>
+        <p className="text-gray-500 font-medium">Loading Dashboard...</p>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-6 pb-20">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-gray-900">Sales Dashboard</h1>
-            <p className="text-gray-500 text-sm mt-1">Overview of your current performance.</p>
+    <div className="min-h-screen bg-gray-50 font-sans text-gray-900 pb-20">
+      
+      {/* --- Top Navigation Bar --- */}
+      <nav className="bg-white border-b border-gray-200 sticky top-0 z-10 px-6 py-3 shadow-sm">
+        <div className="max-w-7xl mx-auto flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold">A</div>
+            <span className="font-bold text-xl tracking-tight text-gray-900">Auriva CRM</span>
           </div>
-          <Link to="/add" className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-full font-medium shadow-lg transition">
+          <div className="flex items-center gap-4">
+             <div className="h-8 w-8 rounded-full bg-gray-200 border border-gray-300"></div>
+          </div>
+        </div>
+      </nav>
+
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        
+        {/* --- Header Section --- */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl font-extrabold text-gray-900">Overview</h1>
+            <p className="text-gray-500 mt-1">Welcome back, here is your sales pipeline.</p>
+          </div>
+          <Link to="/add" className="inline-flex items-center justify-center px-6 py-2.5 border border-transparent text-sm font-medium rounded-lg text-white bg-gray-900 hover:bg-black transition shadow-lg shadow-gray-200">
             + New Opportunity
           </Link>
         </div>
 
-        {/* Analytics */}
+        {/* --- Analytics Stats --- */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-            <p className="text-xs font-bold text-gray-400 uppercase">Total Leads</p>
-            <p className="text-2xl font-extrabold text-gray-900 mt-1">{leads.length}</p>
-          </div>
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-            <p className="text-xs font-bold text-orange-400 uppercase">In Pipeline</p>
-            <p className="text-2xl font-extrabold text-orange-600 mt-1">
-              {leads.filter(l => ['Proposal Sent', 'Negotiation', 'Contacted'].includes(l.status)).length}
-            </p>
-          </div>
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-            <p className="text-xs font-bold text-green-600 uppercase">Won Deals</p>
-            <p className="text-2xl font-extrabold text-green-700 mt-1">
-              {leads.filter(l => l.status === 'Closed Won').length}
-            </p>
-          </div>
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-            <p className="text-xs font-bold text-indigo-400 uppercase">Conversion</p>
-            <p className="text-2xl font-extrabold text-indigo-600 mt-1">
-              {leads.length > 0 ? Math.round((leads.filter(l => l.status === 'Closed Won').length / leads.length) * 100) : 0}%
-            </p>
-          </div>
+           <StatCard label="Total Leads" value={leads.length} icon="📂" />
+           <StatCard label="Active Pipeline" value={leads.filter(l => ['Proposal Sent', 'Negotiation', 'Contacted'].includes(l.status)).length} icon="🔥" color="text-orange-600" />
+           <StatCard label="Closed Won" value={leads.filter(l => l.status === 'Closed Won').length} icon="💰" color="text-green-600" />
+           <StatCard label="Conversion" value={`${leads.length > 0 ? Math.round((leads.filter(l => l.status === 'Closed Won').length / leads.length) * 100) : 0}%`} icon="📈" color="text-indigo-600" />
         </div>
 
-        {/* Filters */}
-        <div className="bg-white p-2 rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-col md:flex-row gap-2">
-          <input 
-            type="text" 
-            placeholder="Search leads..." 
-            className="flex-1 px-4 py-2 bg-transparent border-none focus:ring-0 text-gray-800"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+        {/* --- Filter Bar (Glassmorphism) --- */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-2 mb-8 flex flex-col md:flex-row gap-3">
+          <div className="relative flex-grow">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <span className="text-gray-400">🔍</span>
+            </div>
+            <input 
+              type="text" 
+              placeholder="Search by client, phone, or company..." 
+              className="block w-full pl-10 pr-3 py-2.5 bg-gray-50 border-transparent rounded-lg text-sm text-gray-900 placeholder-gray-500 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all outline-none"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
           <select 
-            className="px-4 py-2 bg-gray-50 rounded-lg border-none text-sm font-medium text-gray-600 cursor-pointer"
+            className="block w-full md:w-56 pl-3 pr-10 py-2.5 text-base border-none focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:text-sm rounded-lg bg-gray-50 cursor-pointer font-medium text-gray-600"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -119,52 +124,65 @@ const Dashboard = () => {
           </select>
         </div>
 
-        {/* Grid */}
+        {/* --- Lead Cards Grid --- */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredLeads.map((lead) => (
-            <div key={lead._id} className="group bg-white rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all flex flex-col">
-              <div className="p-5">
-                <div className="flex justify-between items-start mb-3">
+            <div key={lead._id} className="group flex flex-col bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all duration-200 h-full">
+              
+              {/* Card Body */}
+              <div className="p-5 flex-1">
+                {/* Header Row */}
+                <div className="flex justify-between items-start mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
+                    <div className="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 font-bold text-sm group-hover:bg-indigo-600 group-hover:text-white transition-colors">
                       {(lead.name || 'U').charAt(0)}
                     </div>
                     <div>
-                      <h3 className="font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
-                        <Link to={`/leads/${lead._id}`}>{lead.name}</Link>
+                      <h3 className="text-base font-bold text-gray-900 leading-tight">
+                         <Link to={`/leads/${lead._id}`} className="hover:text-indigo-600 transition-colors">
+                           {lead.name}
+                         </Link>
                       </h3>
-                      <p className="text-xs text-gray-500">{lead.company || 'Individual'}</p>
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mt-0.5">{lead.company || 'Personal'}</p>
                     </div>
+                  </div>
+                  <span className={`px-2.5 py-1 rounded-md text-xs font-bold ${STATUS_STYLES[lead.status] || 'bg-gray-100 text-gray-600'}`}>
+                    {lead.status}
+                  </span>
+                </div>
+
+                {/* Info Rows */}
+                <div className="space-y-2 mb-4">
+                  <div className="flex items-center text-sm text-gray-600">
+                    <span className="w-5 text-gray-400">💼</span>
+                    <span className="font-medium">{lead.serviceInterest || 'General Inquiry'}</span>
+                  </div>
+                  <div className="flex items-center text-sm text-gray-600">
+                    <span className="w-5 text-gray-400">💰</span>
+                    <span>{lead.budget || 'N/A'}</span>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2 mb-4">
-                  <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${STATUS_COLORS[lead.status] || 'bg-gray-100'}`}>
-                    {lead.status}
-                  </span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full font-medium bg-gray-50 text-gray-600 border border-gray-200">
-                    {lead.serviceInterest || 'General'}
-                  </span>
-                </div>
-
+                {/* Reminder Alert (If active) */}
                 {lead.nextFollowUp && (
-                  <div className="mt-3 bg-orange-50 border border-orange-100 rounded-lg p-3 flex items-start gap-3">
-                    <span className="text-orange-500 mt-0.5">⏰</span>
-                    <div>
-                      <p className="text-xs font-bold text-orange-800 uppercase">Upcoming Call</p>
-                      <p className="text-xs font-medium text-orange-700">{formatNextCall(lead.nextFollowUp)}</p>
+                  <div className="mt-3 bg-orange-50 border border-orange-100 rounded-lg p-2.5 flex items-center gap-2.5">
+                    <div className="h-2 w-2 rounded-full bg-orange-500 animate-pulse"></div>
+                    <div className="flex-1">
+                      <p className="text-[10px] font-bold text-orange-800 uppercase tracking-wide">Next Call</p>
+                      <p className="text-xs font-semibold text-orange-900">{formatNextCall(lead.nextFollowUp)}</p>
                     </div>
                   </div>
                 )}
               </div>
 
-              <div className="mt-auto px-5 py-3 bg-gray-50 border-t border-gray-100 grid grid-cols-2 gap-3">
-                <Link to={`/leads/${lead._id}`} className="text-center text-xs font-bold text-gray-600 bg-white border border-gray-200 py-2 rounded-lg hover:bg-gray-100">
-                  View Notes
+              {/* Card Footer */}
+              <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/50 rounded-b-xl flex gap-3">
+                <Link to={`/leads/${lead._id}`} className="flex-1 text-center py-2 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-50 transition">
+                  Details
                 </Link>
                 <button 
                   onClick={() => window.open(`https://wa.me/${(lead.phone || '').replace(/\D/g, '')}`, '_blank')}
-                  className="text-center text-xs font-bold text-white bg-green-500 py-2 rounded-lg hover:bg-green-600"
+                  className="flex-1 text-center py-2 bg-emerald-500 text-white rounded-lg text-xs font-bold hover:bg-emerald-600 transition shadow-sm shadow-emerald-200"
                 >
                   WhatsApp
                 </button>
@@ -172,9 +190,23 @@ const Dashboard = () => {
             </div>
           ))}
         </div>
+
       </div>
     </div>
   );
 };
+
+// Sub-component for Stats to keep code clean
+const StatCard = ({ label, value, icon, color = "text-gray-900" }) => (
+  <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
+    <div>
+      <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{label}</p>
+      <p className={`text-2xl font-extrabold mt-1 ${color}`}>{value}</p>
+    </div>
+    <div className="h-10 w-10 bg-gray-50 rounded-lg flex items-center justify-center text-lg shadow-inner">
+      {icon}
+    </div>
+  </div>
+);
 
 export default Dashboard;

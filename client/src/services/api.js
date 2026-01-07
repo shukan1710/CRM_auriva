@@ -1,37 +1,42 @@
-
 import axios from 'axios';
 
-// Ensure this matches your running server port (8000)
-const API_URL = 'http://localhost:8000/api';
-
-const api = axios.create({
-  baseURL: API_URL,
+const API = axios.create({
+  baseURL: 'http://localhost:8000/api', 
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// -- LEAD API CALLS --
+API.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
-// 1. Get all leads (or filter by status)
-export const fetchLeads = (status) => {
-  const query = status ? `?status=${status}` : '';
-  return api.get(`/leads${query}`);
+// --- API Functions ---
+
+export const fetchLeads = async () => {
+  const response = await API.get('/leads');
+  return response.data;
 };
 
-// 2. Add a new lead
-export const createLead = (leadData) => {
-  return api.post('/leads', leadData);
+export const fetchLeadById = async (id) => {
+  const response = await API.get(`/leads/${id}`);
+  return response.data;
 };
 
-// 3. Update a lead (status change)
-export const updateLead = (id, data) => {
-  return api.put(`/leads/${id}`, data);
+export const createLead = async (leadData) => {
+  const response = await API.post('/leads', leadData);
+  return response.data;
 };
 
-// 4. Get single lead details
-export const fetchLeadById = (id) => {
-  return api.get(`/leads/${id}`);
+export const updateLead = async (id, updates) => {
+  const response = await API.put(`/leads/${id}`, updates);
+  return response.data;
 };
 
-export default api;
+// ⚠️ THIS IS THE MISSING FUNCTION CAUSING THE CRASH
+export const addNote = async (id, noteText) => {
+  const response = await API.post(`/leads/${id}/note`, { text: noteText });
+  return response.data;
+};

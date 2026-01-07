@@ -1,97 +1,122 @@
-const Lead = require('../models/Lead');
+// server/controllers/leadController.js
+const Lead = require('../models/Lead'); 
 
-// @desc    Create a new Lead
+// @desc    Create a new lead
 // @route   POST /api/leads
-// @access  Private
 const createLead = async (req, res) => {
   try {
-    const { name, phone, email, company, serviceInterest, budget, assignedTo } = req.body;
+    // Note: We use the new schema fields here (serviceInterest, budget, etc)
+    const { name, email, phone, company, serviceInterest, budget, status, notes } = req.body;
 
-    // Basic Validation
-    if (!name || !phone || !serviceInterest) {
-      return res.status(400).json({ message: 'Please fill in Name, Phone, and Service Interest' });
+    if (!name || !phone) {
+      return res.status(400).json({ success: false, message: "Please provide name and phone." });
     }
 
-    const lead = await Lead.create({
+    const newLead = new Lead({
       name,
-      phone,
       email,
+      phone,
       company,
       serviceInterest,
       budget,
-      assignedTo, // We will eventually grab this from the logged-in user
-      status: 'New', // Always starts as New
-      nextFollowUp: new Date() // Sets "Call Today" by default
+      status: status || 'New',
+      notes: notes || [] 
     });
 
-    res.status(201).json(lead);
+    const savedLead = await newLead.save();
+    res.status(201).json({ success: true, data: savedLead });
+
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error("Error creating lead:", error);
+    res.status(500).json({ success: false, message: "Server Error", error: error.message });
   }
 };
 
-// @desc    Get All Leads (For Admin or Dashboard)
+// @desc    Get all leads
 // @route   GET /api/leads
-// @access  Private
 const getLeads = async (req, res) => {
   try {
-    // Logic: If we send ?status=New, it filters. If not, it gets everything.
-    const filter = {};
-    if (req.query.status) {
-      filter.status = req.query.status;
-    }
-    // We sort by 'nextFollowUp' so urgent calls appear first
-    const leads = await Lead.find(filter).sort({ nextFollowUp: 1 }).populate('assignedTo', 'name');
-    
-    res.json(leads);
+    const leads = await Lead.find().sort({ createdAt: -1 });
+    res.status(200).json({ success: true, count: leads.length, data: leads });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ success: false, message: "Server Error", error: error.message });
   }
 };
 
-// @desc    Update Lead (Status or Notes)
-// @route   PUT /api/leads/:id
-// @access  Private
-const updateLead = async (req, res) => {
-  try {
-    const lead = await Lead.findById(req.params.id);
-
-    if (lead) {
-      // Update fields if they exist in the request
-      lead.name = req.body.name || lead.name;
-      lead.phone = req.body.phone || lead.phone;
-      lead.status = req.body.status || lead.status;
-      lead.nextFollowUp = req.body.nextFollowUp || lead.nextFollowUp;
-
-      const updatedLead = await lead.save();
-      res.json(updatedLead);
-    } else {
-      res.status(404).json({ message: 'Lead not found' });
-    }
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// @desc    Get Single Lead Details
+// @desc    Get single lead by ID
 // @route   GET /api/leads/:id
-// @access  Private
 const getLeadById = async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
-    if(lead) {
-        res.json(lead);
-    } else {
-        res.status(404).json({ message: 'Lead not found' });
+    if (!lead) {
+      return res.status(404).json({ success: false, message: "Lead not found" });
     }
+    res.status(200).json({ success: true, data: lead });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ success: false, message: "Server Error", error: error.message });
+  }
+};
+
+// @desc    Update lead
+// @route   PUT /api/leads/:id
+const updateLead = async (req, res) => {
+  try {
+    const lead = await Lead.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!lead) {
+      return res.status(404).json({ success: false, message: "Lead not found" });
+    }
+    res.status(200).json({ success: true, data: lead });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Server Error", error: error.message });
+  }
+};
+
+// @desc    Delete lead
+// @route   DELETE /api/leads/:id
+const deleteLead = async (req, res) => {
+  try {
+    const lead = await Lead.findByIdAndDelete(req.params.id);
+    if (!lead) {
+      return res.status(404).json({ success: false, message: "Lead not found" });
+    }
+    res.status(200).json({ success: true, message: "Lead deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Server Error", error: error.message });
+  }
+};
+
+// --- THIS WAS MISSING IN YOUR FILE ---
+// @desc    Add a note to a lead
+// @route   POST /api/leads/:id/note
+const addLeadNote = async (req, res) => {
+  try {
+    const { text } = req.body;
+    const lead = await Lead.findById(req.params.id);
+
+    if (!lead) {
+      return res.status(404).json({ success: false, message: "Lead not found" });
+    }
+
+    // Add new note to the beginning of the array (newest first)
+    // We assume the schema has `notes: [{ text: String, date: Date }]`
+    lead.notes.unshift({ text }); 
+    
+    await lead.save();
+    res.status(200).json({ success: true, data: lead });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Server Error", error: error.message });
   }
 };
 
 module.exports = {
   createLead,
   getLeads,
+  getLeadById,
   updateLead,
-  getLeadById
+  deleteLead,
+  addLeadNote // Now this will work because the function is defined above
 };

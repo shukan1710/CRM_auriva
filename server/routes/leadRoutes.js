@@ -1,20 +1,22 @@
-
 const express = require('express');
 const router = express.Router();
 const { 
-    createLead, 
-    getLeads, 
-    updateLead, 
-    getLeadById 
+  createLead, 
+  getLeads, 
+  getLeadById, 
+  updateLead, 
+  deleteLead,
+  addLeadNote // <--- Make sure this is imported
 } = require('../controllers/leadController');
 
-// The '/' actually means '/api/leads' because of how we will link it in server.js
-router.route('/')
-    .post(createLead)   // Create new
-    .get(getLeads);     // Get list
+// Standard Routes
+router.post('/', createLead);
+router.get('/', getLeads);
+router.get('/:id', getLeadById);
+router.put('/:id', updateLead); // <--- This handles Reminders/Status updates
+router.delete('/:id', deleteLead);
 
-router.route('/:id')
-    .put(updateLead)    // Update status
-    .get(getLeadById);  // Get details
+// The "Note" Route (This was likely missing!)
+router.post('/:id/note', addLeadNote); 
 
 module.exports = router;

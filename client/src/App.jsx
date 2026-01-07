@@ -1,17 +1,11 @@
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
 
-// Import our Pages
+// 1. Import ALL Pages (Make sure these files exist!)
 import Dashboard from './pages/Dashboard';
 import AddLead from './pages/AddLead';
+import LeadDetails from './pages/LeadDetails'; // <--- The Real File
 
-// Placeholder for the next step (we haven't built this file yet)
-const LeadDetails = () => (
-  <div className="flex justify-center items-center h-64 text-gray-500">
-    Lead Details Page (Coming Next...)
-  </div>
-);
-
-// Helper Component for Navigation Links (Active State Styling)
+// Helper Component for Navigation Links
 const NavLink = ({ to, children }) => {
   const location = useLocation();
   const isActive = location.pathname === to;
@@ -39,7 +33,6 @@ function App() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between h-16">
               <div className="flex">
-                {/* Logo Area */}
                 <div className="flex-shrink-0 flex items-center">
                   <div className="h-8 w-8 bg-blue-600 rounded-lg flex items-center justify-center mr-2">
                     <span className="text-white font-bold text-lg">A</span>
@@ -47,19 +40,15 @@ function App() {
                   <span className="font-bold text-xl tracking-tight text-gray-900">Auriva CRM</span>
                 </div>
                 
-                {/* Desktop Menu */}
                 <div className="hidden sm:ml-8 sm:flex sm:items-center space-x-2">
                   <NavLink to="/">Dashboard</NavLink>
                   <NavLink to="/add">Add Lead</NavLink>
                 </div>
               </div>
 
-              {/* Right Side (User Profile) */}
               <div className="flex items-center">
                 <span className="text-sm text-gray-500 mr-4">Sales Staff</span>
-                <div className="h-8 w-8 rounded-full bg-gray-200 border border-gray-300 flex items-center justify-center text-xs text-gray-500">
-                  User
-                </div>
+                <div className="h-8 w-8 rounded-full bg-gray-200 border border-gray-300"></div>
               </div>
             </div>
           </div>
@@ -70,6 +59,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/add" element={<AddLead />} />
+            {/* This Route now points to the REAL page */}
             <Route path="/leads/:id" element={<LeadDetails />} />
           </Routes>
         </main>

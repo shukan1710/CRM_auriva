@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { fetchLeads, importLeads } from '../services/api';
-import AnalyticsCharts from '../components/AnalyticsCharts'; // <--- NEW IMPORT
+import { Link, useNavigate } from 'react-router-dom'; // <--- Added useNavigate
+import { fetchLeads, importLeads, logout } from '../services/api'; // <--- Added logout
+import AnalyticsCharts from '../components/AnalyticsCharts';
 
 const Dashboard = () => {
   const [leads, setLeads] = useState([]);
@@ -10,7 +10,11 @@ const Dashboard = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   
+  // --- USER INFO STATE ---
+  const [user, setUser] = useState(null);
+  
   const fileInputRef = useRef(null);
+  const navigate = useNavigate(); // <--- For redirecting
 
   // Status Styling Configuration
   const STATUS_STYLES = {
@@ -22,7 +26,15 @@ const Dashboard = () => {
     'Closed Lost': 'bg-gray-50 text-gray-500 border border-gray-200'
   };
 
-  useEffect(() => { loadLeads(); }, []);
+  useEffect(() => { 
+    // 1. Get User Info
+    const userInfo = localStorage.getItem('userInfo');
+    if (userInfo) {
+      setUser(JSON.parse(userInfo));
+    }
+    // 2. Load Leads
+    loadLeads(); 
+  }, []);
 
   const loadLeads = async () => {
     try {
@@ -34,6 +46,7 @@ const Dashboard = () => {
     } catch (error) { setLoading(false); }
   };
   
+  // Search & Filter Logic
   useEffect(() => {
      let result = leads;
      if (statusFilter !== 'All') result = result.filter(lead => lead.status === statusFilter);
@@ -53,16 +66,15 @@ const Dashboard = () => {
     return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
-  // --- Handle File Import ---
+  // --- Actions ---
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
     try {
       setLoading(true);
       const result = await importLeads(file);
       alert(result.message);
-      loadLeads(); // Refresh data
+      loadLeads();
     } catch (error) {
       alert("Failed to import: " + (error.response?.data?.message || error.message));
       setLoading(false);
@@ -75,19 +87,54 @@ const Dashboard = () => {
     fileInputRef.current.click();
   };
 
+  const handleLogout = () => {
+    logout(); // Clear token
+    navigate('/login'); // Redirect to login
+  };
+
   if (loading) return <div className="min-h-screen flex items-center justify-center text-indigo-600">Loading Pipeline...</div>;
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans text-gray-900 pb-20">
       
-      {/* Navbar */}
+      {/* --- NAVBAR (Updated) --- */}
       <nav className="bg-white border-b border-gray-200 sticky top-0 z-10 px-6 py-3 shadow-sm">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
+          
+          {/* Logo */}
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold">A</div>
+            <div className="h-8 w-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold shadow-md shadow-indigo-200">A</div>
             <span className="font-bold text-xl tracking-tight text-gray-900">Auriva CRM</span>
           </div>
-          <div className="h-8 w-8 rounded-full bg-gray-200 border border-gray-300"></div>
+
+          {/* ONLY SHOW FOR ADMIN */}
+  {user?.role === 'Admin' && (
+    <Link to="/team" className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition">
+      Manage Team
+    </Link>
+  )}
+
+          {/* User Profile & Logout */}
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700 font-bold text-sm">
+                {user?.name?.charAt(0) || 'U'}
+              </div>
+              <span className="text-sm font-medium text-gray-700 hidden sm:block">
+                {user?.name || 'User'}
+              </span>
+            </div>
+            
+            <div className="h-6 w-px bg-gray-300 mx-1"></div>
+            
+            <button 
+              onClick={handleLogout} 
+              className="text-xs font-bold text-gray-500 hover:text-red-600 transition uppercase tracking-wide"
+            >
+              Sign Out
+            </button>
+          </div>
+
         </div>
       </nav>
 
@@ -101,7 +148,6 @@ const Dashboard = () => {
           </div>
           
           <div className="flex gap-3">
-            {/* Hidden Input */}
             <input 
               type="file" 
               ref={fileInputRef} 
@@ -110,7 +156,6 @@ const Dashboard = () => {
               className="hidden" 
             />
             
-            {/* Import Button */}
             <button 
               onClick={triggerFileUpload}
               className="inline-flex items-center justify-center px-4 py-2.5 border border-gray-300 bg-white text-gray-700 text-sm font-bold rounded-lg hover:bg-gray-50 transition shadow-sm"
@@ -118,7 +163,6 @@ const Dashboard = () => {
               📂 Import Excel
             </button>
 
-            {/* Pipeline / Kanban Button */}
             <Link 
               to="/pipeline" 
               className="inline-flex items-center justify-center px-4 py-2.5 border border-gray-300 bg-white text-gray-700 text-sm font-bold rounded-lg hover:bg-gray-50 transition shadow-sm"
@@ -126,14 +170,13 @@ const Dashboard = () => {
               📊 Board View
             </Link>
 
-            {/* Add Lead Button */}
             <Link to="/add" className="inline-flex items-center justify-center px-6 py-2.5 border border-transparent text-sm font-bold rounded-lg text-white bg-gray-900 hover:bg-black transition shadow-lg shadow-gray-200">
               + New Opportunity
             </Link>
           </div>
         </div>
         
-        {/* --- Analytics Stats --- */}
+        {/* --- Stats --- */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
            <StatCard label="Total Leads" value={leads.length} icon="📂" />
            <StatCard label="Active Pipeline" value={leads.filter(l => ['Proposal Sent', 'Negotiation', 'Contacted'].includes(l.status)).length} icon="🔥" color="text-orange-600" />
@@ -141,12 +184,12 @@ const Dashboard = () => {
            <StatCard label="Conversion" value={`${leads.length > 0 ? Math.round((leads.filter(l => l.status === 'Closed Won').length / leads.length) * 100) : 0}%`} icon="📈" color="text-indigo-600" />
         </div>
 
-        {/* --- NEW: VISUAL CHARTS (Added Here) --- */}
+        {/* --- Charts --- */}
         {!loading && leads.length > 0 && (
           <AnalyticsCharts leads={leads} />
         )}
 
-        {/* --- Filter Bar --- */}
+        {/* --- Filters --- */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-2 mb-8 flex flex-col md:flex-row gap-3">
           <div className="relative flex-grow">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -174,14 +217,12 @@ const Dashboard = () => {
           </select>
         </div>
 
-        {/* --- Lead Cards Grid --- */}
+        {/* --- Grid --- */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredLeads.map((lead) => (
             <div key={lead._id} className="group flex flex-col bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all duration-200 h-full">
               
-              {/* Card Body */}
               <div className="p-5 flex-1">
-                {/* Header Row */}
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 font-bold text-sm group-hover:bg-indigo-600 group-hover:text-white transition-colors">
@@ -201,7 +242,6 @@ const Dashboard = () => {
                   </span>
                 </div>
 
-                {/* Info Rows */}
                 <div className="space-y-2 mb-4">
                   <div className="flex items-center text-sm text-gray-600">
                     <span className="w-5 text-gray-400">💼</span>
@@ -213,7 +253,6 @@ const Dashboard = () => {
                   </div>
                 </div>
 
-                {/* Reminder Alert */}
                 {lead.nextFollowUp && (
                   <div className="mt-3 bg-orange-50 border border-orange-100 rounded-lg p-2.5 flex items-center gap-2.5">
                     <div className="h-2 w-2 rounded-full bg-orange-500 animate-pulse"></div>
@@ -225,7 +264,6 @@ const Dashboard = () => {
                 )}
               </div>
 
-              {/* Card Footer */}
               <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/50 rounded-b-xl flex gap-3">
                 <Link to={`/leads/${lead._id}`} className="flex-1 text-center py-2 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-50 transition">
                   Details
@@ -245,7 +283,6 @@ const Dashboard = () => {
   );
 };
 
-// Sub-component for Stats
 const StatCard = ({ label, value, icon, color = "text-gray-900" }) => (
   <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
     <div>

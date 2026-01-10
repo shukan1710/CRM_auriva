@@ -1,15 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react'; // Import useRef
 import { Link } from 'react-router-dom';
-import { fetchLeads } from '../services/api';
+import { fetchLeads, importLeads } from '../services/api'; // Import importLeads
 
 const Dashboard = () => {
+  // ... (Keep existing state: leads, filteredLeads, loading, etc.) ...
   const [leads, setLeads] = useState([]);
   const [filteredLeads, setFilteredLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  
+  const fileInputRef = useRef(null); // Reference for the hidden file input
 
-  // --- Professional Color Palette (Subtle & Clean) ---
+  // ... (Keep existing STATUS_STYLES, loadLeads, useEffects) ...
+  // Keep your existing STATUS_STYLES object
   const STATUS_STYLES = {
     'New': 'bg-blue-50 text-blue-700 border border-blue-100',
     'Contacted': 'bg-purple-50 text-purple-700 border border-purple-100',
@@ -30,64 +34,93 @@ const Dashboard = () => {
       setLoading(false);
     } catch (error) { setLoading(false); }
   };
-
+  
   useEffect(() => {
-    let result = leads;
-    if (statusFilter !== 'All') result = result.filter(lead => lead.status === statusFilter);
-    if (searchTerm) {
-      const lowerTerm = searchTerm.toLowerCase();
-      result = result.filter(lead => 
-        (lead.name || '').toLowerCase().includes(lowerTerm) || 
-        (lead.phone || '').includes(lowerTerm) ||
-        (lead.company || '').toLowerCase().includes(lowerTerm)
-      );
-    }
-    setFilteredLeads(result);
-  }, [searchTerm, statusFilter, leads]);
+     let result = leads;
+     if (statusFilter !== 'All') result = result.filter(lead => lead.status === statusFilter);
+     if (searchTerm) {
+       const lowerTerm = searchTerm.toLowerCase();
+       result = result.filter(lead => 
+         (lead.name || '').toLowerCase().includes(lowerTerm) || 
+         (lead.phone || '').includes(lowerTerm) ||
+         (lead.company || '').toLowerCase().includes(lowerTerm)
+       );
+     }
+     setFilteredLeads(result);
+   }, [searchTerm, statusFilter, leads]);
 
   const formatNextCall = (dateString) => {
     if (!dateString) return null;
     return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="animate-pulse flex flex-col items-center">
-        <div className="h-10 w-10 bg-indigo-600 rounded-full mb-4"></div>
-        <p className="text-gray-500 font-medium">Loading Dashboard...</p>
-      </div>
-    </div>
-  );
+
+  // --- NEW: Handle File Import ---
+  const handleFileChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    try {
+      setLoading(true); // Show loading while uploading
+      const result = await importLeads(file);
+      alert(result.message); // "Successfully imported 50 leads"
+      loadLeads(); // Refresh data
+    } catch (error) {
+      alert("Failed to import: " + (error.response?.data?.message || error.message));
+      setLoading(false);
+    } finally {
+      // Reset input so you can select the same file again if needed
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const triggerFileUpload = () => {
+    fileInputRef.current.click();
+  };
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-indigo-600">Loading Pipeline...</div>;
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans text-gray-900 pb-20">
-      
-      {/* --- Top Navigation Bar --- */}
-      <nav className="bg-white border-b border-gray-200 sticky top-0 z-10 px-6 py-3 shadow-sm">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold">A</div>
-            <span className="font-bold text-xl tracking-tight text-gray-900">Auriva CRM</span>
-          </div>
-          <div className="flex items-center gap-4">
-             <div className="h-8 w-8 rounded-full bg-gray-200 border border-gray-300"></div>
-          </div>
-        </div>
-      </nav>
+    
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         
-        {/* --- Header Section --- */}
+        {/* --- Header Section (Updated with Import) --- */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-extrabold text-gray-900">Overview</h1>
             <p className="text-gray-500 mt-1">Welcome back, here is your sales pipeline.</p>
           </div>
-          <Link to="/add" className="inline-flex items-center justify-center px-6 py-2.5 border border-transparent text-sm font-medium rounded-lg text-white bg-gray-900 hover:bg-black transition shadow-lg shadow-gray-200">
-            + New Opportunity
-          </Link>
+          
+          <div className="flex gap-3">
+            {/* Hidden Input */}
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handleFileChange} 
+              accept=".xlsx, .xls, .csv" 
+              className="hidden" 
+            />
+            
+            {/* Import Button */}
+            <button 
+              onClick={triggerFileUpload}
+              className="inline-flex items-center justify-center px-4 py-2.5 border border-gray-300 bg-white text-gray-700 text-sm font-bold rounded-lg hover:bg-gray-50 transition shadow-sm"
+            >
+              📂 Import Excel
+            </button>
+
+            {/* Add Lead Button */}
+            <Link to="/add" className="inline-flex items-center justify-center px-6 py-2.5 border border-transparent text-sm font-bold rounded-lg text-white bg-gray-900 hover:bg-black transition shadow-lg shadow-gray-200">
+              + New Opportunity
+            </Link>
+          </div>
         </div>
 
+        {/* ... (Keep the rest of your Dashboard: Analytics, Filters, Grid) ... */}
+        {/* PASTE THE REST OF YOUR DASHBOARD CODE HERE (Stats, Filters, Cards) */}
+        
         {/* --- Analytics Stats --- */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
            <StatCard label="Total Leads" value={leads.length} icon="📂" />
@@ -190,13 +223,12 @@ const Dashboard = () => {
             </div>
           ))}
         </div>
-
       </div>
     </div>
   );
 };
 
-// Sub-component for Stats to keep code clean
+// Sub-component for Stats
 const StatCard = ({ label, value, icon, color = "text-gray-900" }) => (
   <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
     <div>

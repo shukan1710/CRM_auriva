@@ -40,3 +40,16 @@ export const addNote = async (id, noteText) => {
   const response = await API.post(`/leads/${id}/note`, { text: noteText });
   return response.data;
 };
+
+// Add this to the bottom of api.js
+export const importLeads = async (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await API.post('/leads/import', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data', // Crucial for file uploads
+    },
+  });
+  return response.data;
+};

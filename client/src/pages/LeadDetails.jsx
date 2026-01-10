@@ -7,21 +7,22 @@ const LeadDetails = () => {
   const [lead, setLead] = useState(null);
   const [loading, setLoading] = useState(true);
   
-  // Edit Mode State
+  // --- Edit Mode State ---
   const [isEditing, setIsEditing] = useState(false);
   const [editFormData, setEditFormData] = useState({});
 
-  // Input States (Notes & Reminders)
+  // Input States for Notes/Reminders
   const [noteText, setNoteText] = useState('');
   const [reminderDate, setReminderDate] = useState('');
 
-  // UI Status Colors
+  // Status Styling
   const STATUS_STYLES = {
-    'New': 'bg-blue-100 text-blue-800 border-blue-200',
-    'Contacted': 'bg-purple-100 text-purple-800 border-purple-200',
-    'Proposal Sent': 'bg-indigo-100 text-indigo-800 border-indigo-200',
-    'Closed Won': 'bg-green-100 text-green-800 border-green-200',
-    'Closed Lost': 'bg-gray-100 text-gray-600 border-gray-200'
+    'New': 'bg-blue-50 text-blue-700 border border-blue-100',
+    'Contacted': 'bg-purple-50 text-purple-700 border border-purple-100',
+    'Proposal Sent': 'bg-indigo-50 text-indigo-700 border border-indigo-100',
+    'Negotiation': 'bg-amber-50 text-amber-700 border border-amber-100',
+    'Closed Won': 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+    'Closed Lost': 'bg-gray-50 text-gray-500 border border-gray-200'
   };
 
   useEffect(() => { loadLead(); }, [id]);
@@ -31,7 +32,7 @@ const LeadDetails = () => {
       const data = await fetchLeadById(id);
       const leadData = data.data || data;
       setLead(leadData);
-      setEditFormData(leadData); // Initialize edit form
+      setEditFormData(leadData); // Initialize edit form with current data
       
       if (leadData.nextFollowUp) {
         setReminderDate(new Date(leadData.nextFollowUp).toISOString().slice(0, 16));
@@ -54,7 +55,7 @@ const LeadDetails = () => {
     if (!reminderDate) return alert("Please pick a date first!");
     try {
       await updateLead(id, { nextFollowUp: reminderDate });
-      alert("✅ Reminder Set Successfully!");
+      alert("✅ Reminder Set!");
     } catch (error) { alert("Failed to set reminder."); }
   };
 
@@ -76,15 +77,15 @@ const LeadDetails = () => {
   const saveEdits = async () => {
     try {
       // Optimistic Update
-      setLead(editFormData);
-      setIsEditing(false);
-      await updateLead(id, editFormData);
+      setLead(editFormData); 
+      setIsEditing(false); // Exit edit mode
+      await updateLead(id, editFormData); // Send to backend
     } catch (error) {
       alert("Failed to save changes.");
     }
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading Client...</div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-indigo-600">Loading Client...</div>;
   if (!lead) return <div className="p-10 text-center">Lead not found</div>;
 
   return (
@@ -98,55 +99,68 @@ const LeadDetails = () => {
               ←
             </Link>
             
-            {/* Header Identity (Editable) */}
             <div className="flex-1">
               {isEditing ? (
-                <div className="flex flex-col gap-2">
+                // EDIT MODE: Name & Company Inputs
+                <div className="flex flex-col gap-2 animate-fadeIn">
                   <input 
                     name="name" 
                     value={editFormData.name} 
                     onChange={handleEditChange} 
-                    className="text-xl font-bold border border-gray-300 rounded px-2 py-1 w-full md:w-64"
+                    className="text-xl font-bold border-b-2 border-indigo-500 focus:outline-none bg-transparent w-full md:w-64"
+                    placeholder="Client Name"
                   />
                   <input 
                     name="company" 
                     value={editFormData.company} 
                     onChange={handleEditChange} 
+                    className="text-sm border-b border-gray-300 focus:border-indigo-500 focus:outline-none bg-transparent w-full md:w-64"
                     placeholder="Company Name"
-                    className="text-sm border border-gray-300 rounded px-2 py-1 w-full md:w-64"
                   />
                 </div>
               ) : (
+                // VIEW MODE: Name & Company Text
                 <>
                   <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
                     {lead.name}
                     <button 
                       onClick={() => setIsEditing(true)} 
-                      className="text-gray-400 hover:text-indigo-600 text-sm font-normal p-1 rounded hover:bg-gray-100 transition"
-                      title="Edit Lead"
+                      className="text-gray-400 hover:text-indigo-600 text-sm font-normal p-1.5 rounded-full hover:bg-gray-100 transition"
+                      title="Edit Details"
                     >
-                      ✏️ Edit
+                      ✏️
                     </button>
                   </h1>
-                  <p className="text-sm text-gray-500">{lead.company || 'Private Client'} • {lead.email}</p>
+                  <p className="text-sm text-gray-500">{lead.company || 'Private Client'} • <span className="text-gray-400">{lead.email}</span></p>
                 </>
               )}
             </div>
           </div>
 
+          {/* Right Side: Save/Cancel OR Status Dropdown */}
           <div className="flex items-center gap-3 self-end md:self-auto">
             {isEditing ? (
               <div className="flex gap-2">
-                <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-sm font-bold text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Cancel</button>
-                <button onClick={saveEdits} className="px-4 py-2 text-sm font-bold text-white bg-black rounded-lg hover:bg-gray-800 shadow-md">Save Changes</button>
+                <button 
+                  onClick={() => setIsEditing(false)} 
+                  className="px-4 py-2 text-sm font-bold text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={saveEdits} 
+                  className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-md"
+                >
+                  Save Changes
+                </button>
               </div>
             ) : (
-              <>
+              <div className="flex items-center gap-3">
                 <span className="text-sm font-medium text-gray-500 hidden sm:inline">Status:</span>
                 <select
                   value={lead.status}
                   onChange={handleStatusChange}
-                  className={`px-4 py-2 rounded-lg text-sm font-bold border-none cursor-pointer focus:ring-2 focus:ring-offset-1 focus:ring-indigo-500 ${STATUS_STYLES[lead.status] || 'bg-gray-100'}`}
+                  className={`px-4 py-2 rounded-lg text-sm font-bold border-none cursor-pointer focus:ring-2 focus:ring-indigo-500 ${STATUS_STYLES[lead.status] || 'bg-gray-100'}`}
                 >
                   <option value="New">New Lead</option>
                   <option value="Contacted">Contacted</option>
@@ -155,17 +169,17 @@ const LeadDetails = () => {
                   <option value="Closed Won">Closed Won</option>
                   <option value="Closed Lost">Closed Lost</option>
                 </select>
-              </>
+              </div>
             )}
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           
-          {/* --- LEFT SIDE: Actions & Info --- */}
+          {/* --- LEFT SIDE: Info & Actions --- */}
           <div className="lg:col-span-1 space-y-6">
             
-            {/* 1. Reminder Card */}
+            {/* 1. Reminder Card (Always Visible) */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
               <div className="flex items-center gap-2 mb-3">
                 <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">📅</div>
@@ -182,18 +196,25 @@ const LeadDetails = () => {
               </button>
             </div>
 
-            {/* 2. Client Details (Editable) */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 relative">
-              <h3 className="font-bold text-gray-800 mb-4 text-sm uppercase tracking-wide">
-                {isEditing ? 'Editing Details...' : 'Lead Info'}
+            {/* 2. Client Details (EDITABLE) */}
+            <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-5 relative ${isEditing ? 'ring-2 ring-indigo-500 ring-opacity-50' : ''}`}>
+              <h3 className="font-bold text-gray-800 mb-4 text-sm uppercase tracking-wide flex justify-between">
+                Lead Info
+                {isEditing && <span className="text-xs text-indigo-600 lowercase font-normal italic">editing...</span>}
               </h3>
               
               <div className="space-y-4 text-sm">
+                
                 {/* Service Interest */}
                 <div>
-                  <label className="block text-gray-500 text-xs mb-1">Service Interest</label>
+                  <label className="block text-gray-400 text-xs font-bold uppercase mb-1">Service Interest</label>
                   {isEditing ? (
-                    <select name="serviceInterest" value={editFormData.serviceInterest} onChange={handleEditChange} className="w-full p-2 border border-gray-300 rounded bg-gray-50">
+                    <select 
+                      name="serviceInterest" 
+                      value={editFormData.serviceInterest} 
+                      onChange={handleEditChange} 
+                      className="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-200 outline-none"
+                    >
                       <option value="Web Development">Web Development</option>
                       <option value="App Development">App Development</option>
                       <option value="UI/UX Design">UI/UX Design</option>
@@ -202,43 +223,66 @@ const LeadDetails = () => {
                       <option value="Other">Other</option>
                     </select>
                   ) : (
-                    <span className="font-medium text-gray-900 block">{lead.serviceInterest}</span>
+                    <span className="font-medium text-gray-900 block bg-gray-50 px-3 py-2 rounded-lg border border-transparent">
+                      {lead.serviceInterest}
+                    </span>
                   )}
                 </div>
 
                 {/* Budget */}
                 <div>
-                  <label className="block text-gray-500 text-xs mb-1">Budget</label>
+                  <label className="block text-gray-400 text-xs font-bold uppercase mb-1">Budget</label>
                   {isEditing ? (
-                    <input name="budget" value={editFormData.budget} onChange={handleEditChange} className="w-full p-2 border border-gray-300 rounded bg-gray-50" />
+                    <input 
+                      name="budget" 
+                      value={editFormData.budget} 
+                      onChange={handleEditChange} 
+                      className="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-200 outline-none"
+                    />
                   ) : (
-                    <span className="font-medium text-gray-900 block">{lead.budget || '-'}</span>
+                    <span className="font-medium text-gray-900 block bg-gray-50 px-3 py-2 rounded-lg border border-transparent">
+                      {lead.budget || '-'}
+                    </span>
                   )}
                 </div>
 
                 {/* Phone */}
                 <div>
-                  <label className="block text-gray-500 text-xs mb-1">Phone</label>
+                  <label className="block text-gray-400 text-xs font-bold uppercase mb-1">Phone</label>
                   {isEditing ? (
-                    <input name="phone" value={editFormData.phone} onChange={handleEditChange} className="w-full p-2 border border-gray-300 rounded bg-gray-50" />
+                    <input 
+                      name="phone" 
+                      value={editFormData.phone} 
+                      onChange={handleEditChange} 
+                      className="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-200 outline-none"
+                    />
                   ) : (
-                    <span className="font-medium text-gray-900 block">{lead.phone}</span>
+                    <span className="font-medium text-gray-900 block bg-gray-50 px-3 py-2 rounded-lg border border-transparent">
+                      {lead.phone}
+                    </span>
                   )}
                 </div>
 
                 {/* Email */}
                 <div>
-                  <label className="block text-gray-500 text-xs mb-1">Email</label>
+                  <label className="block text-gray-400 text-xs font-bold uppercase mb-1">Email</label>
                   {isEditing ? (
-                    <input name="email" value={editFormData.email} onChange={handleEditChange} className="w-full p-2 border border-gray-300 rounded bg-gray-50" />
+                    <input 
+                      name="email" 
+                      value={editFormData.email} 
+                      onChange={handleEditChange} 
+                      className="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-200 outline-none"
+                    />
                   ) : (
-                    <span className="font-medium text-gray-900 block truncate">{lead.email}</span>
+                    <span className="font-medium text-gray-900 block bg-gray-50 px-3 py-2 rounded-lg border border-transparent truncate">
+                      {lead.email || 'N/A'}
+                    </span>
                   )}
                 </div>
               </div>
             </div>
 
-            {/* 3. Actions (Hidden when editing to reduce clutter) */}
+            {/* 3. Quick Actions (Hidden while editing) */}
             {!isEditing && (
               <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
                 <h3 className="font-bold text-gray-800 mb-4 text-sm uppercase tracking-wide">Quick Actions</h3>

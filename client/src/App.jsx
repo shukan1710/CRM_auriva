@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react
 import Dashboard from './pages/Dashboard';
 import AddLead from './pages/AddLead';
 import LeadDetails from './pages/LeadDetails'; // <--- The Real File
+import Pipeline from './pages/Pipeline'; // <--- Import it
 
 // Helper Component for Navigation Links
 const NavLink = ({ to, children }) => {
@@ -61,6 +62,7 @@ function App() {
             <Route path="/add" element={<AddLead />} />
             {/* This Route now points to the REAL page */}
             <Route path="/leads/:id" element={<LeadDetails />} />
+            <Route path="/pipeline" element={<Pipeline />} /> {/* <--- Add Route */}
           </Routes>
         </main>
 

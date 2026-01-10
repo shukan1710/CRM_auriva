@@ -1,19 +1,18 @@
-import React, { useEffect, useState, useRef } from 'react'; // Import useRef
+import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchLeads, importLeads } from '../services/api'; // Import importLeads
+import { fetchLeads, importLeads } from '../services/api';
+import AnalyticsCharts from '../components/AnalyticsCharts'; // <--- NEW IMPORT
 
 const Dashboard = () => {
-  // ... (Keep existing state: leads, filteredLeads, loading, etc.) ...
   const [leads, setLeads] = useState([]);
   const [filteredLeads, setFilteredLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   
-  const fileInputRef = useRef(null); // Reference for the hidden file input
+  const fileInputRef = useRef(null);
 
-  // ... (Keep existing STATUS_STYLES, loadLeads, useEffects) ...
-  // Keep your existing STATUS_STYLES object
+  // Status Styling Configuration
   const STATUS_STYLES = {
     'New': 'bg-blue-50 text-blue-700 border border-blue-100',
     'Contacted': 'bg-purple-50 text-purple-700 border border-purple-100',
@@ -54,22 +53,20 @@ const Dashboard = () => {
     return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
-
-  // --- NEW: Handle File Import ---
+  // --- Handle File Import ---
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
     try {
-      setLoading(true); // Show loading while uploading
+      setLoading(true);
       const result = await importLeads(file);
-      alert(result.message); // "Successfully imported 50 leads"
+      alert(result.message);
       loadLeads(); // Refresh data
     } catch (error) {
       alert("Failed to import: " + (error.response?.data?.message || error.message));
       setLoading(false);
     } finally {
-      // Reset input so you can select the same file again if needed
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
@@ -82,11 +79,21 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans text-gray-900 pb-20">
-    
+      
+      {/* Navbar */}
+      <nav className="bg-white border-b border-gray-200 sticky top-0 z-10 px-6 py-3 shadow-sm">
+        <div className="max-w-7xl mx-auto flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold">A</div>
+            <span className="font-bold text-xl tracking-tight text-gray-900">Auriva CRM</span>
+          </div>
+          <div className="h-8 w-8 rounded-full bg-gray-200 border border-gray-300"></div>
+        </div>
+      </nav>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         
-        {/* --- Header Section (Updated with Import) --- */}
+        {/* --- Header Section --- */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-extrabold text-gray-900">Overview</h1>
@@ -111,15 +118,20 @@ const Dashboard = () => {
               📂 Import Excel
             </button>
 
+            {/* Pipeline / Kanban Button */}
+            <Link 
+              to="/pipeline" 
+              className="inline-flex items-center justify-center px-4 py-2.5 border border-gray-300 bg-white text-gray-700 text-sm font-bold rounded-lg hover:bg-gray-50 transition shadow-sm"
+            >
+              📊 Board View
+            </Link>
+
             {/* Add Lead Button */}
             <Link to="/add" className="inline-flex items-center justify-center px-6 py-2.5 border border-transparent text-sm font-bold rounded-lg text-white bg-gray-900 hover:bg-black transition shadow-lg shadow-gray-200">
               + New Opportunity
             </Link>
           </div>
         </div>
-
-        {/* ... (Keep the rest of your Dashboard: Analytics, Filters, Grid) ... */}
-        {/* PASTE THE REST OF YOUR DASHBOARD CODE HERE (Stats, Filters, Cards) */}
         
         {/* --- Analytics Stats --- */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
@@ -129,7 +141,12 @@ const Dashboard = () => {
            <StatCard label="Conversion" value={`${leads.length > 0 ? Math.round((leads.filter(l => l.status === 'Closed Won').length / leads.length) * 100) : 0}%`} icon="📈" color="text-indigo-600" />
         </div>
 
-        {/* --- Filter Bar (Glassmorphism) --- */}
+        {/* --- NEW: VISUAL CHARTS (Added Here) --- */}
+        {!loading && leads.length > 0 && (
+          <AnalyticsCharts leads={leads} />
+        )}
+
+        {/* --- Filter Bar --- */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-2 mb-8 flex flex-col md:flex-row gap-3">
           <div className="relative flex-grow">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -196,7 +213,7 @@ const Dashboard = () => {
                   </div>
                 </div>
 
-                {/* Reminder Alert (If active) */}
+                {/* Reminder Alert */}
                 {lead.nextFollowUp && (
                   <div className="mt-3 bg-orange-50 border border-orange-100 rounded-lg p-2.5 flex items-center gap-2.5">
                     <div className="h-2 w-2 rounded-full bg-orange-500 animate-pulse"></div>

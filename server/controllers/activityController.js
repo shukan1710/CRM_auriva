@@ -1,41 +1,83 @@
 const Activity = require('../models/Activity');
 const Lead = require('../models/Lead');
 
-// @desc    Add a new log (Call, Note, Email)
-// @route   POST /api/activities
+/**
+ * @desc    Add a new activity log
+ * @route   POST /api/activities
+ * @access  Private
+ */
 const addActivity = async (req, res) => {
   try {
     const { leadId, type, summary } = req.body;
 
-    // 1. Create the Activity Log
+    if (!leadId || !type || !summary) {
+      return res.status(400).json({ message: 'Lead ID, type, and summary are required' });
+    }
+
+    // Verify lead exists
+    const lead = await Lead.findById(leadId);
+    if (!lead) {
+      return res.status(404).json({ message: 'Lead not found' });
+    }
+
+    // Create the activity log
     const activity = await Activity.create({
       lead: leadId,
+      performedBy: req.user?._id,
       type,
-      summary,
+      summary: summary.trim(),
       date: new Date()
     });
 
-    // 2. MAGIC STEP: Auto-update the Lead's "Next Follow Up"
-    // If we just called them, we probably need to follow up in 2 days.
-    const followUpDate = new Date();
-    followUpDate.setDate(followUpDate.getDate() + 2); // Add 2 days
+    // Auto-set follow-up based on activity type
+    const followUpDays = {
+      'Call': 2,
+      'WhatsApp': 1,
+      'Email': 3,
+      'Meeting': 5,
+      'Note': 0  // Notes don't auto-set follow-up
+    };
 
-    await Lead.findByIdAndUpdate(leadId, {
-      nextFollowUp: followUpDate,
-      status: 'Contacted' // Auto-move status if it was 'New'
-    });
+    const updates = {};
+    const days = followUpDays[type] || 2;
+    
+    if (days > 0) {
+      const followUpDate = new Date();
+      followUpDate.setDate(followUpDate.getDate() + days);
+      updates.nextFollowUp = followUpDate;
+    }
 
-    res.status(201).json(activity);
+    // Auto-advance status from 'New' to 'Contacted'
+    if (lead.status === 'New' && type !== 'Note') {
+      updates.status = 'Contacted';
+    }
+
+    if (Object.keys(updates).length > 0) {
+      await Lead.findByIdAndUpdate(leadId, updates);
+    }
+
+    // Populate the activity for response
+    const populatedActivity = await Activity.findById(activity._id)
+      .populate('performedBy', 'name');
+
+    res.status(201).json(populatedActivity);
   } catch (error) {
+    console.error('Activity Error:', error.message);
     res.status(500).json({ message: error.message });
   }
 };
 
-// @desc    Get logs for a specific lead
-// @route   GET /api/activities/:leadId
+/**
+ * @desc    Get activities for a specific lead
+ * @route   GET /api/activities/:leadId
+ * @access  Private
+ */
 const getActivities = async (req, res) => {
   try {
-    const activities = await Activity.find({ lead: req.params.leadId }).sort({ date: -1 });
+    const activities = await Activity.find({ lead: req.params.leadId })
+      .populate('performedBy', 'name')
+      .sort({ date: -1 });
+
     res.json(activities);
   } catch (error) {
     res.status(500).json({ message: error.message });

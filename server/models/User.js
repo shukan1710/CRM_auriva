@@ -1,15 +1,28 @@
 const mongoose = require('mongoose');
 
 const userSchema = mongoose.Schema({
-  name: { type: String, required: true },
-  email: { type: String, required: true, unique: true },
-  password: { type: String, required: true }, // We will hash this later
+  name: { type: String, required: [true, 'Name is required'], trim: true },
+  email: { 
+    type: String, 
+    required: [true, 'Email is required'], 
+    unique: true, 
+    trim: true, 
+    lowercase: true 
+  },
+  password: { type: String, required: [true, 'Password is required'] },
   role: { 
     type: String, 
-    enum: ['Admin', 'Sales'], // Admin can see all leads, Sales only sees theirs
+    enum: ['Admin', 'Sales'],
     default: 'Sales' 
   },
+  isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 
-module.exports = mongoose.model('User', userSchema);
+// Don't return password in JSON responses
+userSchema.methods.toJSON = function() {
+  const user = this.toObject();
+  delete user.password;
+  return user;
+};
 
+module.exports = mongoose.model('User', userSchema);
